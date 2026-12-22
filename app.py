@@ -31,23 +31,31 @@ for col, angka, ket in [(c[0], f"{n_emt}", "Emiten BEI"), (c[1], f"{n_lap:,}".re
 
 st.write("")
 st.markdown("### Materi yang tersedia")
-a, b = st.columns(2)
-a.markdown("""<div class="kartu"><h4>📈 Pertemuan 3 · Sub-CPMK3</h4>
-<b>Laporan laba rugi & penghasilan komprehensif lain</b><br>
-• Laba rugi bertingkat & ukuran umum (common size)<br>
-• Marjin kotor, usaha, EBITDA, sebelum pajak, bersih<br>
-• Tarif pajak efektif<br>
-• Laba berulang vs tidak berulang & rasio laba berulang<br>
-• Perbandingan median per sektor<br><br>
-<small>Profetik: Fathonah · QS Al An'am ayat 160</small></div>""", unsafe_allow_html=True)
-b.markdown("""<div class="kartu"><h4>💧 Pertemuan 4 · Sub-CPMK4</h4>
-<b>Laporan arus kas, perubahan ekuitas & hubungan keempat laporan</b><br>
-• Arus kas operasi, investasi, pendanaan, arus kas bebas<br>
-• Metode tidak langsung & estimasi metode langsung<br>
-• Kualitas laba: CFO ÷ laba, akrual, capex ÷ penyusutan<br>
-• Rekonsiliasi perubahan ekuitas & uji artikulasi laporan<br>
-• Pola siklus hidup (Dickinson) per sektor<br><br>
-<small>Profetik: Amanah · QS Al Furqan ayat 67 · Kuis 1</small></div>""", unsafe_allow_html=True)
+
+MATERI = [
+    ("📋", 1, 1, "Kerangka dasar & tujuan pelaporan keuangan", "Amanah · QS Al Baqarah:282"),
+    ("📊", 2, 2, "Laporan posisi keuangan & pengakuan unsurnya", "Shiddiq · QS Al Isra:35"),
+    ("📈", 3, 3, "Laporan laba rugi & penghasilan komprehensif lain", "Fathonah · QS Al An'am:160"),
+    ("💧", 4, 4, "Laporan arus kas, perubahan ekuitas & hubungan keempat laporan", "Amanah · QS Al Furqan:67"),
+    ("📐", 5, 5, "Analisis perbandingan, tren & persentase per komponen", "Fathonah · QS Al Qamar:49"),
+    ("⚡", 6, 6, "Rasio likuiditas & rasio aktivitas", "Amanah · QS Al Isra:29"),
+    ("🏗", 7, 7, "Rasio solvabilitas & struktur modal", "Amanah · QS Al Baqarah:195"),
+    ("💰", 9, 8, "Rasio profitabilitas & penguraian Du Pont", "Fathonah · QS Ibrahim:7"),
+    ("🔍", 10, 9, "Kualitas laba & pengelolaan laba", "Shiddiq · QS Al Baqarah:42"),
+    ("🌱", 11, 10, "Arus kas bebas & nilai tambah ekonomi (EVA)", "Fathonah · QS Al Baqarah:261"),
+    ("⚠", 12, 11, "Model prediksi kesulitan keuangan", "Fathonah · QS Al Hasyr:18"),
+    ("🏦", 13, 12, "Analisis kredit & proyeksi laporan keuangan", "Shiddiq · QS Al Hujurat:6"),
+    ("💎", 14, 13, "Penilaian perusahaan", "Fathonah · QS Ali Imran:190-191"),
+    ("🕌", 15, 14, "Laporan keuangan entitas syariah", "Tabligh · QS At Taubah:105"),
+]
+
+cols = st.columns(2)
+for i, (emo, p, cpmk, judul, profetik) in enumerate(MATERI):
+    cols[i % 2].markdown(
+        f'<div class="kartu"><h4>{emo} P{p} · Sub-CPMK{cpmk}</h4>'
+        f'<b>{judul}</b><br><small>Profetik: {profetik}</small></div>',
+        unsafe_allow_html=True,
+    )
 
 st.write("")
 st.markdown("### Cara memakai")

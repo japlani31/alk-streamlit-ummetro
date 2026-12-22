@@ -112,6 +112,110 @@ def siapkan(df):
     df["selisih_kas"] = df["ncf"] - (df["cashneq"] - df["cashneq_lalu"])
     df["selisih_neraca"] = df["assets"] - (df["liabilities"] + df["equity"])
     df["selisih_saldo_laba"] = (df["retearn"] - df["retearn_lalu"]) - (df["netinc"] + df["dividen_kas"])
+
+    # ----- Pertemuan 5: common-size & tren -----
+    df["cs_cor"]         = np.where(ada_rev, df["cor"] / rev, np.nan)
+    df["cs_gp"]          = np.where(ada_rev, df["gp"] / rev, np.nan)
+    df["cs_opinc"]       = np.where(ada_rev, df["opinc"] / rev, np.nan)
+    df["cs_netinc"]      = np.where(ada_rev, df["netinc"] / rev, np.nan)
+    aset_ada = df["assets"].notna() & (df["assets"] > 0)
+    df["cs_cashneq"]     = np.where(aset_ada, df["cashneq"] / df["assets"], np.nan)
+    df["cs_ar"]          = np.where(aset_ada, df["accountsReceivable"] / df["assets"], np.nan)
+    df["cs_inventory"]   = np.where(aset_ada, df["inventory"] / df["assets"], np.nan)
+    df["cs_equity"]      = np.where(aset_ada, df["equity"] / df["assets"], np.nan)
+    df["cs_liabilities"] = np.where(aset_ada, df["liabilities"] / df["assets"], np.nan)
+    df["delta_revenue"]  = np.where(df["revenue_lalu"] > 0, rev / df["revenue_lalu"] - 1, np.nan)
+    df["delta_gp"]       = np.where(df["gp"].shift(1) > 0, df["gp"] / df["gp"].shift(1) - 1, np.nan)
+    df["delta_opinc"]    = np.where(df["opinc"].shift(1).abs() > 0, df["opinc"] / df["opinc"].shift(1).abs() - 1, np.nan)
+    df["delta_assets"]   = np.where(df["assets_lalu"] > 0, df["assets"] / df["assets_lalu"] - 1, np.nan)
+
+    # ----- Pertemuan 6: likuiditas & aktivitas -----
+    cl = df["currentLiabilities"]
+    cl_ada = cl.notna() & (cl > 0)
+    df["rasio_lancar"]  = np.where(cl_ada, df["assetsc"] / cl, np.nan)
+    df["rasio_cepat"]   = np.where(cl_ada, (df["assetsc"] - df["inventory"].fillna(0)) / cl, np.nan)
+    df["rasio_kas"]     = np.where(cl_ada, df["cashneq"] / cl, np.nan)
+    df["modal_kerja_bersih"] = df["assetsc"] - cl
+    rata_ar  = (df["accountsReceivable"] + df["accountsReceivable_lalu"]) / 2
+    rata_inv = (df["inventory"] + df["inventory_lalu"]) / 2
+    rata_ap  = (df["accountsPayable"] + df["accountsPayable_lalu"]) / 2
+    df["perputaran_piutang"]     = np.where(rata_ar > 0, rev / rata_ar, np.nan)
+    df["hari_piutang"]           = np.where(df["perputaran_piutang"] > 0, 365 / df["perputaran_piutang"], np.nan)
+    df["perputaran_persediaan"]  = np.where(rata_inv > 0, df["cor"].abs() / rata_inv, np.nan)
+    df["hari_persediaan"]        = np.where(df["perputaran_persediaan"] > 0, 365 / df["perputaran_persediaan"], np.nan)
+    df["perputaran_utang_usaha"] = np.where(rata_ap > 0, df["cor"].abs() / rata_ap, np.nan)
+    df["hari_utang_usaha"]       = np.where(df["perputaran_utang_usaha"] > 0, 365 / df["perputaran_utang_usaha"], np.nan)
+    df["siklus_kas"]  = df["hari_piutang"] + df["hari_persediaan"] - df["hari_utang_usaha"]
+    df["perputaran_aset"] = np.where(rata_aset > 0, rev / rata_aset, np.nan)
+
+    # ----- Pertemuan 7: solvabilitas -----
+    eq_ada = df["equity"].notna() & (df["equity"] > 0)
+    df["der"]              = np.where(eq_ada, df["liabilities"] / df["equity"], np.nan)
+    df["dar"]              = np.where(aset_ada, df["liabilities"] / df["assets"], np.nan)
+    df["equity_multiplier"] = np.where(eq_ada, df["assets"] / df["equity"], np.nan)
+    int_exp = df["interestExpense"].abs()
+    df["interest_coverage"] = np.where(int_exp > 0, df["ebitda"] / int_exp, np.nan)
+    lt_debt = df["liabilities"] - cl.fillna(0)
+    df["ltder"] = np.where(eq_ada, lt_debt / df["equity"], np.nan)
+
+    # ----- Pertemuan 9: profitabilitas & Du Pont -----
+    rata_eq = (df["equity"] + df["equity_lalu"]) / 2
+    df["roa"]  = np.where(rata_aset > 0, df["netinc"] / rata_aset, np.nan)
+    df["roe"]  = np.where(rata_eq > 0, df["netinc"] / rata_eq, np.nan)
+    invested = rata_aset - cl.fillna(0)
+    nopat = df["opinc"] * (1 - TARIF_PAJAK_DEFAULT)
+    df["roic"] = np.where(invested > 0, nopat / invested, np.nan)
+    df["dupont_marjin"]     = df["marjin_bersih"]
+    df["dupont_perputaran"] = df["perputaran_aset"]
+    df["dupont_leverage"]   = df["equity_multiplier"]
+    df["dupont_cek"]        = df["dupont_marjin"] * df["dupont_perputaran"] * df["dupont_leverage"]
+
+    # ----- Pertemuan 10: kualitas laba -----
+    df["cfo_terhadap_aset"] = np.where(rata_aset > 0, df["ncfo"] / rata_aset, np.nan)
+    df["kualitas_laba"]     = np.where(df["netinc"].abs() > 0, df["ncfo"] / df["netinc"].abs(), np.nan)
+
+    # ----- Pertemuan 11: FCF & EVA -----
+    df["invested_capital"] = invested
+    wacc = 0.10
+    df["eva"] = nopat - wacc * invested.where(invested > 0, np.nan)
+    df["fcf_terhadap_equity"] = np.where(rata_eq > 0, df["fcf"] / rata_eq, np.nan)
+
+    # ----- Pertemuan 12: prediksi kesulitan keuangan -----
+    wc = df["assetsc"] - cl.fillna(0)
+    aset = df["assets"]
+    df["z_x1"] = np.where(aset_ada, wc / aset, np.nan)
+    df["z_x2"] = np.where(aset_ada, df["retearn"] / aset, np.nan)
+    df["z_x3"] = np.where(aset_ada, df["ebitda"] / aset, np.nan)
+    df["z_x4"] = np.where(df["liabilities"] > 0, df["equity"] / df["liabilities"], np.nan)
+    df["z_x5"] = np.where(aset_ada, rev / aset, np.nan)
+    df["altman_z"] = 1.2*df["z_x1"] + 1.4*df["z_x2"] + 3.3*df["z_x3"] + 0.6*df["z_x4"] + 1.0*df["z_x5"]
+    a = df["z_x3"]
+    b = np.where(aset_ada, wc / aset, np.nan)
+    c = np.where(aset_ada, df["netinc"] / aset, np.nan)
+    d = np.where(cl_ada, cl / aset, np.nan)
+    df["springate_s"] = 1.03*b + 3.07*a + 0.66*c + 0.40*d
+    x1_zm = np.where(aset_ada, df["netinc"] / aset, np.nan)
+    x2_zm = np.where(aset_ada, df["liabilities"] / aset, np.nan)
+    x3_zm = np.where(cl_ada, df["assetsc"] / cl, np.nan)
+    df["zmijewski_x"] = -4.3 - 4.5*x1_zm + 5.7*x2_zm - 0.004*x3_zm
+
+    # ----- Pertemuan 13: analisis kredit -----
+    total_utang = df["liabilities"]
+    df["debt_service_coverage"] = np.where(int_exp > 0, df["ncfo"] / int_exp, np.nan)
+    df["cfo_terhadap_utang"]    = np.where(total_utang > 0, df["ncfo"] / total_utang, np.nan)
+
+    # ----- Pertemuan 14: penilaian perusahaan (proksi) -----
+    df["pbv"] = np.where(eq_ada, df["assets"] / df["equity"], np.nan)  # aset/ekuitas sebagai proksi
+    ev = df["assets"] - df["cashneq"].fillna(0)  # enterprise value approx
+    df["ev"]       = ev
+    df["ev_ebitda"] = np.where(df["ebitda"] > 0, ev / df["ebitda"], np.nan)
+    df["dividend_yield"] = np.where(eq_ada, -df["commonDividendCF"].fillna(0) / df["equity"], np.nan)
+
+    # ----- Pertemuan 15: rasio keuangan syariah -----
+    df["rasio_utang_syariah"]    = np.where(aset_ada, df["liabilities"] / aset, np.nan)
+    non_halal = df["interestIncome"].abs().fillna(0) + df["gainInvestments"].abs().fillna(0)
+    df["pendapatan_nonhalal_pct"] = np.where(ada_rev, non_halal / rev, np.nan)
+
     return df
 
 
